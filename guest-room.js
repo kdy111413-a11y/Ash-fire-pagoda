@@ -6,35 +6,35 @@
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const getGuestId = () => {
     let id = localStorage.getItem(GUEST_KEY);
-    if (!id) {
-      id = crypto.randomUUID();
-      localStorage.setItem(GUEST_KEY, id);
-    }
+    if (!id) { id = crypto.randomUUID(); localStorage.setItem(GUEST_KEY, id); }
     return id;
   };
   async function boot() {
     for (let i = 0; i < 80 && (!window.supabase || !document.getElementById("make-room")); i++) await wait(250);
     if (!window.supabase || !document.getElementById("make-room")) return;
-    // Let the original bundle finish attaching its listeners, then replace only room controls.
-    await wait(1400);
+    await wait(700);
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
     });
     const guestId = getGuestId();
     let currentCode = localStorage.getItem(ROOM_KEY) || "";
     let roomState = null;
+    let gameStarted = false;
     const $ = id => document.getElementById(id);
     const status = message => { if ($("room-status")) $("room-status").textContent = message; };
     const replace = (id, handler) => {
       const old = $(id);
-      if (!old || !old.parentNode) return null;
+      if (!old || !old.parentNode) return;
       const fresh = old.cloneNode(true);
       old.parentNode.replaceChild(fresh, old);
       fresh.addEventListener("click", handler);
-      return fresh;
     };
-    const setRoomVisible = visible => {
-      if ($("room-info")) $("room-info").hidden = !visible;
+    const setRoomVisible = visible => { if ($("room-info")) $("room-info").hidden = !visible; };
+    const launchGame = () => {
+      if (gameStarted) return;
+      gameStarted = true;
+      if ((st === "title" || st === "dead") && typeof start === "function") start();
+      if ($("room-ui")) $("room-ui").style.display = "none";
     };
     const render = state => {
       roomState = state;
@@ -57,6 +57,7 @@
         start.textContent = state.status === "playing" ? "게임 진행 중" : "게임 시작";
       }
       status(state.status === "playing" ? "게임이 시작되었습니다." : "방 대기 중 · " + (state.players || []).length + "/4명");
+      if (state.status === "playing") launchGame();
     };
     const refresh = async () => {
       if (!currentCode) return;
@@ -71,7 +72,7 @@
         }
         return;
       }
-      if (data) { render(data); if (data.status === "playing" && $("room-ui")) $("room-ui").style.display = "none"; }
+      if (data) render(data);
     };
     replace("make-room", async () => {
       const nickname = ($("nick")?.value || "").trim();
@@ -100,6 +101,7 @@
       if (error) return status(error.message);
       currentCode = "";
       roomState = null;
+      gameStarted = false;
       localStorage.removeItem(ROOM_KEY);
       setRoomVisible(false);
       status("방에서 나왔습니다.");
@@ -111,8 +113,7 @@
       });
       if (error) return status(error.message);
       await refresh();
-      // The game canvas is already running behind the room panel.
-      if ($("room-ui")) $("room-ui").style.display = "none";
+      launchGame();
     });
     replace("copy-code", async () => {
       if (!currentCode) return;
