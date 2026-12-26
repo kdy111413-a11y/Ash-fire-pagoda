@@ -71,7 +71,7 @@
         }
         return;
       }
-      if (data) render(data);
+      if (data) { render(data); if (data.status === "playing" && $("room-ui")) $("room-ui").style.display = "none"; }
     };
     replace("make-room", async () => {
       const nickname = ($("nick")?.value || "").trim();
