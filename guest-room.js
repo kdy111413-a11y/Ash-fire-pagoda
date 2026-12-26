@@ -10,9 +10,9 @@
     return id;
   };
   async function boot() {
-    for (let i = 0; i < 80 && (!window.supabase || !document.getElementById("make-room")); i++) await wait(250);
+    for (let i = 0; i < 120 && (!window.supabase || !document.getElementById("make-room") || typeof start !== "function"); i++) await wait(250);
     if (!window.supabase || !document.getElementById("make-room")) return;
-    await wait(700);
+    await wait(300);
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
     });
@@ -33,8 +33,13 @@
     const launchGame = () => {
       if (gameStarted) return;
       gameStarted = true;
-      if ((st === "title" || st === "dead") && typeof start === "function") start();
       if ($("room-ui")) $("room-ui").style.display = "none";
+      try {
+        if (typeof start === "function" && (typeof st === "undefined" || st === "title" || st === "dead")) start();
+        else window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      } catch (_) {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      }
     };
     const render = state => {
       roomState = state;
