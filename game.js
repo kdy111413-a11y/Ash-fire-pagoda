@@ -27,7 +27,7 @@ function startFloor(){
  enemies=[];const rand=rng(seed^0x778899);
  if(floor%5===0){enemies.push(makeEnemy('golem',doorX-230,18*T));}
  else{for(const p of spawns){if(p.x*T<doorX-100&&rand()<(floor<3?.72:.9)){const r=rand();const type=r<.42?'slime':r<.72?'bat':'skeleton';enemies.push(makeEnemy(type,p.x*T,Math.max(4*T,(p.y-1)*T)));}}}
- state='play';$('overlay').classList.add('hidden');$('hud').classList.remove('hidden');showToast(floor+'층 시작');}
+ state='play';$('main-btn').classList.remove('hidden');$('overlay').classList.add('hidden');$('hud').classList.remove('hidden');$('choices').innerHTML='';showToast(floor+'층 시작');}
 function makeEnemy(type,x,y){const scale=Math.pow(1.08,floor-1),data={slime:[18,28,58],bat:[12,23,50],skeleton:[30,26,66],golem:[190,46,110]}[type];return{x,y,hp:Math.round(data[0]*(type==='golem'?1:scale)),maxHp:Math.round(data[0]*(type==='golem'?1:scale)),w:type==='golem'?58: type==='bat'?34:38,h:type==='golem'?68: type==='bat'?26:34,type,vx:0,vy:0,dir:-1,attack:0,hit:0,grounded:false,phase:0};}
 function newRun(){floor=1;augments=[];player={x:64,y:300,vx:0,vy:0,w:26,h:42,hp:100,maxHp:100,grounded:false,jumps:0,facing:1,attackCd:0,combo:0,comboTimer:0,invuln:0,dodgeTimer:0,dodgeCd:0,stats:baseStats(),regenClock:0};startFloor();}
 function tile(x,y){const tx=Math.floor(x/T),ty=Math.floor(y/T);return map[ty]?.[tx]||0;}
